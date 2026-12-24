@@ -1,0 +1,58 @@
+#!/bin/sh
+# PROVIDE: tlsgw_proxy
+# REQUIRE: NETWORKING
+# KEYWORD: shutdown
+
+. /etc/rc.subr
+
+name=tlsgw_proxy
+rcvar=tlsgw_proxy_enable
+start_cmd="${name}_start"
+stop_cmd="tlsgw_proxy_stop"
+reload_cmd="tlsgw_proxy_reload"
+
+: ${tlsgw_proxy_enable:=NO}
+: ${tlsgw_dir:=/usr/local/etc/tlsgw}
+: ${tlsgw_envfile:=${tlsgw_dir}/tlsgw.env}
+: ${tlsgw_owner:=tlsgw}
+
+tlsgw_proxy_loadenv()
+{
+	if [ -f "${tlsgw_envfile}" ]; then
+		set -a
+		. "${tlsgw_envfile}"
+		set +a
+	fi
+}
+
+tlsgw_proxy_start()
+{
+	tlsgw_proxy_loadenv
+	mkdir -p /var/log/caddy
+	: >> /var/log/caddy/tlsgw.log
+	chmod 666 /var/log/caddy/tlsgw.log 2>/dev/null || true
+	/usr/local/bin/tlsgw render
+	chown -R "${tlsgw_owner}:${tlsgw_owner}" "${tlsgw_dir}/generated" 2>/dev/null || true
+	/usr/sbin/daemon -r -p /var/run/tlsgw.pid -P /var/run/tlsgw.supervisor.pid -t tlsgw_proxy \
+		/usr/local/bin/caddy run --config "${tlsgw_dir}/Caddyfile" --adapter caddyfile
+}
+
+tlsgw_proxy_stop()
+{
+	for pf in /var/run/tlsgw.supervisor.pid /var/run/tlsgw.pid; do
+		if [ -f "$pf" ]; then
+			kill -TERM "$(cat "$pf")" 2>/dev/null
+			rm -f "$pf"
+		fi
+	done
+}
+
+tlsgw_proxy_reload()
+{
+	tlsgw_proxy_loadenv
+	/usr/local/bin/tlsgw apply
+	chown -R "${tlsgw_owner}:${tlsgw_owner}" "${tlsgw_dir}/generated" 2>/dev/null || true
+}
+
+load_rc_config ${name}
+run_rc_command "$1"

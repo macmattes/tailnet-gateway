@@ -1,0 +1,13 @@
+[
+{ type: install
+  message: <<EOM
+tlsgw installed.
+
+1. Cert: wildcard.pem/key.pem unter /usr/local/etc/tlsgw/tls/ ablegen.
+2. /usr/local/etc/tlsgw/tlsgw.env anlegen (TLSGW_BIND, TLSGW_AUTHELIA_URL).
+3. Services in /usr/local/etc/tlsgw/services/*.yaml definieren oder
+   "tlsgw serve" auf 127.0.0.1:8088 starten (hinter Authelia).
+4. sysrc tlsgw_enable=YES && service tlsgw start
+EOM
+}
+]

@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="de" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/png" href="/icon.png">
+<link rel="apple-touch-icon" href="/icon.png">
+<title>tlsgw – Tailnet Gateway</title>
+<style>
+:root{
+  --bg:#09090b; --card:#111113; --muted:#18181b; --border:#27272a;
+  --fg:#fafafa; --fg-muted:#a1a1aa; --accent:#818cf8; --accent-fg:#ffffff;
+  --ok:#34d399; --warn:#fbbf24; --danger:#f87171;
+}
+[data-theme="light"]{
+  --bg:#ffffff; --card:#ffffff; --muted:#f4f4f5; --border:#e4e4e7;
+  --fg:#09090b; --fg-muted:#71717a; --accent:#4f46e5; --accent-fg:#ffffff;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--fg);
+  font:14px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+a{color:inherit;text-decoration:none}
+.layout{display:grid;grid-template-columns:240px 1fr;min-height:100vh}
+.sidebar{
+  border-right:1px solid var(--border); background:var(--card);
+  padding:18px 14px; display:flex; flex-direction:column; gap:22px;
+  position:sticky; top:0; height:100vh;
+}
+.brand{display:flex;align-items:center;gap:10px;padding:0 6px}
+.brand .logo{
+  width:34px;height:34px;border-radius:8px;background:linear-gradient(135deg,var(--accent),#22d3ee);
+  display:grid;place-items:center;color:#fff;font-weight:700;font-size:14px;
+}
+.brand .logo.img{background:none;display:block;object-fit:contain}
+.profile{display:flex;align-items:center;gap:10px;padding:8px 6px;margin-bottom:6px}
+.profile .avatar{
+  width:32px;height:32px;border-radius:999px;display:grid;place-items:center;
+  background:color-mix(in srgb,var(--accent) 22%,transparent);
+  color:var(--accent);font-weight:600;font-size:12px;border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);
+}
+.profile .who{display:flex;flex-direction:column;min-width:0;line-height:1.25}
+.profile .who strong{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.profile .who .email{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.profile .who .groups{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}
+.profile .who .groups .badge{font-size:10px;padding:1px 6px}
+.badge.admin{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 35%,transparent)}
+.brand small{display:block;color:var(--fg-muted);font-size:11px;font-weight:400}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav-label{padding:0 8px 6px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--fg-muted)}
+.nav a{
+  display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;
+  color:var(--fg-muted);font-weight:500;font-size:13.5px;
+}
+.nav a.active,.nav a:hover{background:var(--muted);color:var(--fg)}
+.nav a.active{color:var(--fg)}
+.spacer{flex:1}
+.side-footer{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--border);padding-top:14px}
+.side-footer button{
+  display:flex;align-items:center;gap:8px;background:none;border:none;color:var(--fg-muted);
+  font:inherit;font-size:13px;padding:7px 8px;border-radius:8px;cursor:pointer;text-align:left;
+}
+.side-footer button:hover{background:var(--muted);color:var(--fg)}
+.main{padding:32px 40px;max-width:1080px}
+.header{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:24px}
+h1{font-size:22px;margin:0;font-weight:600;letter-spacing:-.01em}
+.sub{color:var(--fg-muted);font-size:13px;margin-top:4px}
+.card{
+  background:var(--card);border:1px solid var(--border);border-radius:12px;
+  box-shadow:0 1px 2px rgba(0,0,0,.25);
+}
+.card-head{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.card-head h2{font-size:14px;margin:0;font-weight:600}
+.card-body{padding:20px}
+table{width:100%;border-collapse:collapse}
+th{
+  text-align:left;font-size:11.5px;font-weight:500;text-transform:uppercase;letter-spacing:.05em;
+  color:var(--fg-muted);padding:10px 20px;border-bottom:1px solid var(--border);background:var(--muted);
+}
+th:first-child{border-top-left-radius:12px}th:last-child{border-top-right-radius:12px}
+td{padding:12px 20px;border-bottom:1px solid var(--border);font-size:13.5px;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+.badge{
+  display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:2px 9px;
+  font-size:11.5px;font-weight:500;border:1px solid var(--border);background:var(--muted);color:var(--fg-muted);
+}
+.badge.authelia{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 35%,transparent)}
+.badge.whois{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 35%,transparent)}
+.badge.tailnet{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 35%,transparent)}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;color:var(--fg-muted)}
+.hidden{display:none}
+a.link:hover{color:var(--accent);text-decoration:underline}
+.empty{padding:36px 20px;text-align:center;color:var(--fg-muted)}
+.btn{
+  display:inline-flex;align-items:center;gap:6px;justify-content:center;
+  padding:8px 14px;border-radius:8px;border:1px solid var(--border);
+  background:var(--card);color:var(--fg);font:inherit;font-size:13px;font-weight:500;cursor:pointer;
+}
+.btn:hover{background:var(--muted)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.ghost{background:none;border:none;color:var(--fg-muted);padding:6px 8px}
+.btn.ghost:hover{color:var(--danger);background:color-mix(in srgb,var(--danger) 10%,transparent)}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.field{display:flex;flex-direction:column;gap:6px}
+.field.full{grid-column:1 / -1}
+label{font-size:12.5px;font-weight:500;color:var(--fg)}
+input,select{
+  width:100%;padding:8px 11px;border-radius:8px;border:1px solid var(--border);
+  background:var(--bg);color:var(--fg);font:inherit;font-size:13.5px;outline:none;
+}
+input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 20%,transparent)}
+.hint{font-size:12px;color:var(--fg-muted)}
+.actions{display:flex;gap:10px;align-items:center;margin-top:18px}
+.section{margin-top:24px}
+.flash{margin-bottom:18px;padding:10px 14px;border-radius:10px;font-size:13px;border:1px solid var(--border);background:var(--muted)}
+.flash.err{border-color:var(--danger);color:var(--danger)}
+@media(max-width:760px){.layout{grid-template-columns:1fr}.sidebar{position:static;height:auto}.main{padding:20px}.form-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="brand">
+      <img class="logo img" src="/icon.png" alt="tlsgw">
+      <div><strong>tlsgw</strong><small>Tailnet Gateway</small></div>
+    </div>
+    <nav class="nav">
+      <div class="nav-label">Gateway</div>
+      <a href="#services" data-view="services" class="active">Services</a>
+      <a href="#add" data-view="add">Dienst hinzufügen</a>
+      <a href="#settings" data-view="settings">Einstellungen</a>
+    </nav>
+    <div class="spacer"></div>
+    <div class="side-footer">
+      <div class="profile" title="{{.User.Login}}">
+        <div class="avatar">{{.User.Initials}}</div>
+        <div class="who">
+          <strong>{{.User.Name}}</strong>
+          {{if .User.Email}}<span class="email mono">{{.User.Email}}</span>{{end}}
+          <div class="groups">
+            {{if .User.IsAdmin}}<span class="badge admin">admin</span>{{end}}
+            {{range .User.Groups}}<span class="badge">{{.}}</span>{{end}}
+          </div>
+        </div>
+      </div>
+      <button type="button" onclick="toggleTheme()">◐ Theme wechseln</button>
+      <form method="post" action="/apply" style="margin:0">
+        <button type="submit">↻ Alles neu anwenden</button>
+      </form>
+    </div>
+  </aside>
+  <main class="main">
+    <div class="header">
+      <div>
+        <h1>Services</h1>
+        <div class="sub">{{len .Services}} Routen im Gateway konfiguriert (Domain {{.Domain}})</div>
+      </div>
+      <form method="post" action="/apply" style="margin:0">
+        <button class="btn primary" type="submit">Apply &amp; Reload</button>
+      </form>
+    </div>
+    <section id="view-services">
+    <div class="card">
+      <table>
+        <thead><tr><th>Name</th><th>Hostname</th><th>Upstream</th><th>Auth</th><th></th></tr></thead>
+        <tbody>
+        {{range .Services}}
+          <tr>
+            <td><strong>{{.Name}}</strong></td>
+            <td><a class="mono link" href="https://{{.HostFQDN}}/" target="_blank" rel="noopener">{{.HostFQDN}}</a></td>
+            <td><span class="mono">{{.Upstream}}</span></td>
+            <td><span class="badge {{.Auth}}">{{.Auth}}</span></td>
+            <td style="text-align:right">
+              <button class="btn ghost edit-btn" type="button" style="color:var(--fg-muted)"
+                data-name="{{.Name}}" data-host="{{.Host}}" data-upstream="{{.Upstream}}" data-auth="{{.Auth}}"
+                data-authurl="{{.AuthURL}}" data-bind="{{.Bind}}">Bearbeiten</button>
+              {{if ne .Name "tlsgw"}}
+              <form method="post" action="/delete" style="margin:0;display:inline">
+                <input type="hidden" name="name" value="{{.Name}}">
+                <button class="btn ghost" type="submit">Löschen</button>
+              </form>
+              {{else}}
+              <span class="badge" title="Zentraler Zugang zur Config-UI – nicht löschbar">🔒 geschützt</span>
+              {{end}}
+            </td>
+          </tr>
+        {{else}}
+          <tr><td colspan="5" class="empty">Noch keine Dienste – leg unten den ersten an.</td></tr>
+        {{end}}
+        </tbody>
+      </table>
+    </div>
+    </section>
+
+    <section id="view-add" class="hidden">
+    <div class="section card" id="neu">
+      <div class="card-head"><h2 id="svc-heading">Neuer Dienst</h2></div>
+      <div class="card-body">
+        <form method="post" action="/save" id="svc-form">
+          <input type="hidden" name="original" id="f-original" value="">
+          <div class="form-grid">
+            <div class="field">
+              <label for="name">Name</label>
+              <input id="name" name="name" placeholder="paperless" required>
+            </div>
+            <div class="field">
+              <label for="auth">Authentifizierung</label>
+              <select id="auth" name="auth">
+                <option value="authelia">Authelia (SSO + MFA)</option>
+                <option value="authelia-whois">Authelia + whois (App per okhttp-UA)</option>
+                <option value="whois">whois (Tailnet-Identität)</option>
+                <option value="tailnet">Tailnet (nur ACL)</option>
+                <option value="none">Keine</option>
+              </select>
+            </div>
+            <div class="field full">
+              <label for="host">Host (Label)</label>
+              <input id="host" name="host" placeholder="paperless" required>
+              <span class="hint">Wird zu <span class="mono" id="host-preview">paperless.{{.Domain}}</span></span>
+            </div>
+            <div class="field full">
+              <label for="upstream">Upstream</label>
+              <input id="upstream" name="upstream" placeholder="10.0.0.20:8000 oder 100.64.0.20:8000" required>
+            </div>
+          </div>
+          <div class="actions">
+            <button class="btn primary" type="submit" id="svc-submit">Speichern &amp; Apply</button>
+            <button class="btn" type="button" id="svc-reset">Abbrechen</button>
+            <span class="hint">Schreibt services/&lt;name&gt;.yaml, rendert, validiert und reloadet Caddy.</span>
+          </div>
+        </form>
+      </div>
+    </div>
+    </section>
+
+    <section id="view-settings" class="hidden">
+    {{if .Bootstrap}}
+    <div class="flash err" style="margin-bottom:16px">Kein Zugriff konfiguriert (allowed_groups / allowed_users / superusers leer) – derzeit ist jeder angemeldete Nutzer Admin. Bitte jetzt Gruppen oder Superuser eintragen.</div>
+    {{end}}
+    <div class="section card">
+      <div class="card-head"><h2>Gateway</h2></div>
+      <div class="card-body">
+        <form method="post" action="/settings">
+          <div class="form-grid">
+            <div class="field">
+              <label for="domain">Tailnet-Domain</label>
+              <input id="domain" name="domain" value="{{.Settings.Domain}}" placeholder="hs.example.com" required {{if not .User.IsSuper}}disabled{{end}}>
+              <span class="hint">Alle Dienste werden als &lt;host&gt;.&lt;domain&gt; gerendert (Wildcard-Zert nur eine Ebene).</span>
+            </div>
+            <div class="field">
+              <label for="tailnet_ip">Tailnet-IP des Gateways</label>
+              <input id="tailnet_ip" name="tailnet_ip" value="{{.Settings.TailnetIP}}" placeholder="100.64.0.20" {{if not .User.IsSuper}}disabled{{end}}>
+              <span class="hint">Ziel der Headscale-extra_records für Dienstnamen.</span>
+            </div>
+          </div>
+          <div class="form-grid" style="margin-top:14px">
+            <div class="field">
+              <label for="allowed_groups">Zugelassene Gruppen (LDAP, komma-getrennt)</label>
+              <input id="allowed_groups" name="allowed_groups" value="{{join .Settings.AllowedGroups}}" placeholder="homelab_admins" {{if not .User.IsSuper}}disabled{{end}}>
+              <span class="hint">Authelia-Gruppen (Remote-Groups), z. B. homelab_admins.</span>
+            </div>
+            <div class="field">
+              <label for="allowed_users">Zugelassene Benutzer (komma-getrennt)</label>
+              <input id="allowed_users" name="allowed_users" value="{{join .Settings.AllowedUsers}}" placeholder="admin" {{if not .User.IsSuper}}disabled{{end}}>
+              <span class="hint">Einzelne Logins zusätzlich zu den Gruppen.</span>
+            </div>
+            <div class="field full">
+              <label for="superusers">Superuser (komma-getrennt)</label>
+              <input id="superusers" name="superusers" value="{{join .Settings.Superusers}}" placeholder="admin" {{if not .User.IsSuper}}disabled{{end}}>
+              <span class="hint">Dürfen Einstellungen und Zugriffslisten ändern. Mindestens ein Superuser, sobald Zugriffslisten gesetzt sind.</span>
+            </div>
+          </div>
+          {{if .User.IsSuper}}
+          <div class="actions">
+            <button class="btn primary" type="submit">Einstellungen speichern &amp; Apply</button>
+          </div>
+          {{else}}
+          <div class="actions"><span class="hint">Nur Superuser können die Einstellungen ändern.</span></div>
+          {{end}}
+        </form>
+      </div>
+    </div>
+    </section>
+  </main>
+</div>
+<script>
+(function(){
+  var t = localStorage.getItem('tlsgw-theme');
+  if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+})();
+function toggleTheme(){
+  var el = document.documentElement;
+  var next = el.dataset.theme === 'dark' ? 'light' : 'dark';
+  el.dataset.theme = next;
+  localStorage.setItem('tlsgw-theme', next);
+}
+var baseTitle = document.querySelector('.header h1').textContent;
+var baseSub = document.querySelector('.header .sub').textContent;
+function setView(view){
+  var v = (view === 'add' || view === 'settings') ? view : 'services';
+  var svc = document.getElementById('view-services');
+  var add = document.getElementById('view-add');
+  var st = document.getElementById('view-settings');
+  if (svc) svc.classList.toggle('hidden', v !== 'services');
+  if (add) add.classList.toggle('hidden', v !== 'add');
+  if (st) st.classList.toggle('hidden', v !== 'settings');
+  var links = document.querySelectorAll('.nav a[data-view]');
+  for (var i = 0; i < links.length; i++) links[i].classList.toggle('active', links[i].dataset.view === v);
+  var h1 = document.querySelector('.header h1');
+  var sub = document.querySelector('.header .sub');
+  if (v === 'add') { h1.textContent = 'Dienst hinzufügen'; sub.textContent = 'Neue Route im Gateway anlegen – Host-Label unter der konfigurierten Domain'; }
+  else if (v === 'settings') { h1.textContent = 'Einstellungen'; sub.textContent = 'Tailnet-Domain für alle Dienste'; }
+  else { h1.textContent = baseTitle; sub.textContent = baseSub; }
+}
+function applyHash(){ setView(location.hash === '#settings' ? 'settings' : (location.hash === '#add' ? 'add' : 'services')); }
+function resetForm(){
+  var f = document.getElementById('svc-form');
+  if (f) f.reset();
+  document.getElementById('f-original').value = '';
+  document.getElementById('svc-heading').textContent = 'Neuer Dienst';
+  document.getElementById('svc-submit').textContent = 'Speichern & Apply';
+}
+function loadEdit(btn){
+  document.getElementById('f-original').value = btn.dataset.name || '';
+  document.getElementById('name').value = btn.dataset.name || '';
+  document.getElementById('host').value = btn.dataset.host || '';
+  document.getElementById('upstream').value = btn.dataset.upstream || '';
+  document.getElementById('auth').value = btn.dataset.auth || 'authelia';
+  document.getElementById('svc-heading').textContent = 'Dienst bearbeiten: ' + (btn.dataset.name || '');
+  document.getElementById('svc-submit').textContent = 'Änderungen speichern';
+  location.hash = '#add';
+  setView('add');
+  document.getElementById('name').focus();
+}
+document.addEventListener('click', function(ev){
+  var b = ev.target.closest ? ev.target.closest('.edit-btn') : null;
+  if (b) { loadEdit(b); return; }
+  if (ev.target && ev.target.id === 'svc-reset') { resetForm(); location.hash = '#services'; }
+});
+document.getElementById('host').addEventListener('input', function(){
+  var p = document.getElementById('host-preview');
+  if (p) p.textContent = (this.value || '<host>') + '.' + (document.getElementById('domain') ? document.getElementById('domain').value : TLSGW_DOMAIN);
+});
+var TLSGW_DOMAIN = "{{.Domain}}";
+document.getElementById('svc-form').addEventListener('submit', function(){ /* noop */ });
+window.addEventListener('hashchange', applyHash);
+applyHash();
+</script>
+</body>
+</html>

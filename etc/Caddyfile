@@ -1,0 +1,26 @@
+{
+	admin 127.0.0.1:2019
+	auto_https off
+}
+
+(tlsgw_base) {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		-Server
+	}
+	log {
+		output file /var/log/caddy/tlsgw.log
+		format json
+	}
+}
+
+import generated/*.caddy
+
+# Catch-all: unbekannte Hosts ablehnen
+:443 {
+	bind {$TLSGW_BIND}
+	tls /usr/local/etc/tlsgw/tls/wildcard.pem /usr/local/etc/tlsgw/tls/wildcard.key
+	respond "unknown host" 421
+}

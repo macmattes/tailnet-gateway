@@ -1,0 +1,5 @@
+# Beispiel: whois-Auth (Tailnet-Identitaet via nginx-auth)
+name: whois-app
+host: whois-app.apps.hs.example.com
+upstream: 100.64.0.20:18789
+auth: whois

@@ -1,0 +1,7 @@
+Tailnet TLS reverse-proxy gateway for Headscale-based tailnets.
+
+Caddy terminates TLS on the tailnet node and proxies per hostname to any
+upstream. A small Go binary provides a CLI and a web config plane that
+manages route definitions as YAML files (git-versioned), validates and
+reloads Caddy. Per-route authentication can use Headscale ACLs,
+tailscale whois identity headers, or Authelia forward-auth.

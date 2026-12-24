@@ -1,0 +1,72 @@
+name: Release package
+
+on:
+  workflow_dispatch:
+    inputs:
+      package:
+        description: "Package/port name"
+        required: true
+        default: "tlsgw"
+      version:
+        description: "Package version (DISTVERSION)"
+        required: true
+        default: "0.1.0"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: [self-hosted, freebsd]
+    steps:
+      - name: Fetch package from poudriere
+        shell: sh
+        env:
+          POUDRIERE_URL: ${{ vars.POUDRIERE_URL }}
+          PKG_NAME: ${{ inputs.package }}
+          PKG_VERSION: ${{ inputs.version }}
+        run: |
+          set -eu
+          if [ -z "${POUDRIERE_URL}" ]; then echo "POUDRIERE_URL variable not set"; exit 1; fi
+          mkdir -p dist
+          pkgfile="${PKG_NAME}-${PKG_VERSION}.pkg"
+          url="${POUDRIERE_URL}/All/${pkgfile}"
+          echo "Downloading $url"
+          curl -fsSL "$url" -o "dist/$pkgfile"
+          (cd dist && sha256sum "$pkgfile" > "${pkgfile}.sha256")
+          ls -l dist
+
+      - name: Publish GitHub release
+        shell: sh
+        env:
+          TOKEN: ${{ github.token }}
+          API: ${{ github.api_url }}
+          REPO: ${{ github.repository }}
+          PKG_NAME: ${{ inputs.package }}
+          PKG_VERSION: ${{ inputs.version }}
+        run: |
+          set -eu
+          tag="v${PKG_VERSION}"
+          api="${API}/repos/${REPO}"
+          auth="Authorization: Bearer ${TOKEN}"
+          body="Poudriere package ${PKG_NAME}-${PKG_VERSION}"
+          code=$(curl -s -o /tmp/rel.json -w '%{http_code}' -H "$auth" "$api/releases/tags/${tag}")
+          if [ "$code" = "404" ]; then
+            curl -fsS -H "$auth" -H "Content-Type: application/json" \
+              -d "{\"tag_name\":\"${tag}\",\"target_commitish\":\"${GITHUB_SHA:-main}\",\"name\":\"${PKG_NAME} ${tag}\",\"body\":\"${body}\"}" \
+              "$api/releases" > /tmp/rel.json
+          fi
+          rel_id=$(grep -o '"id": *[0-9]*' /tmp/rel.json | head -1 | grep -o '[0-9]*')
+          upload_url=$(grep -o '"upload_url": *"[^"]*"' /tmp/rel.json | head -1 | sed -e 's/.*"upload_url": *"//' -e 's/{.*//')
+          echo "Release ID: $rel_id"
+          for f in dist/*; do
+            name=$(basename "$f")
+            curl -s -H "$auth" "$api/releases/${rel_id}/assets" > /tmp/assets.json
+            aid=$(tr '}' '\n' < /tmp/assets.json | grep "\"name\": *\"${name}\"" | grep -o '"id": *[0-9]*' | head -1 | grep -o '[0-9]*' || true)
+            if [ -n "${aid:-}" ]; then
+              curl -fsS -X DELETE -H "$auth" "$api/releases/${rel_id}/assets/${aid}" > /dev/null
+            fi
+            curl -fsS -X POST -H "$auth" -H "Content-Type: application/octet-stream" \
+              --data-binary "@${f}" "${upload_url}?name=${name}" > /dev/null
+            echo "Uploaded $name"
+          done

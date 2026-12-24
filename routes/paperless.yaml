@@ -1,0 +1,5 @@
+# Beispiel: Browser-App mit Authelia (SSO + MFA)
+name: paperless
+host: paperless.apps.hs.example.com
+upstream: 10.0.0.20:8000
+auth: authelia

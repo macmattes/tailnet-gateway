@@ -1,0 +1,7 @@
+bin/tlsgw
+@sample etc/tlsgw/Caddyfile.sample
+@sample etc/tlsgw/services/example.yaml.sample
+@dir etc/tlsgw/services
+@dir etc/tlsgw/generated
+@dir etc/tlsgw/tls
+@dir /var/db/tlsgw

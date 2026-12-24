@@ -1,0 +1,54 @@
+#!/bin/sh
+# PROVIDE: tlsgw
+# REQUIRE: NETWORKING
+# KEYWORD: shutdown
+
+. /etc/rc.subr
+
+name=tlsgw
+rcvar=tlsgw_enable
+start_cmd="${name}_start"
+stop_cmd="tlsgw_stop"
+reload_cmd="tlsgw_reload"
+
+: ${tlsgw_enable:=NO}
+: ${tlsgw_dir:=/usr/local/etc/tlsgw}
+: ${tlsgw_envfile:=${tlsgw_dir}/tlsgw.env}
+: ${tlsgw_user:=tlsgw}
+
+tlsgw_loadenv()
+{
+	if [ -f "${tlsgw_envfile}" ]; then
+		set -a
+		. "${tlsgw_envfile}"
+		set +a
+	fi
+}
+
+tlsgw_start()
+{
+	tlsgw_loadenv
+	/usr/local/bin/tlsgw render
+	chown -R "${tlsgw_user}:${tlsgw_user}" "${tlsgw_dir}/generated" "${tlsgw_dir}/services" 2>/dev/null || true
+	/usr/sbin/daemon -r -p /var/run/tlsgw-ui.pid -P /var/run/tlsgw-ui.supervisor.pid -u "${tlsgw_user}" -t tlsgw_ui \
+		/usr/local/bin/tlsgw serve
+}
+
+tlsgw_stop()
+{
+	for pf in /var/run/tlsgw-ui.supervisor.pid /var/run/tlsgw-ui.pid; do
+		if [ -f "$pf" ]; then
+			kill -TERM "$(cat "$pf")" 2>/dev/null
+			rm -f "$pf"
+		fi
+	done
+}
+
+tlsgw_reload()
+{
+	tlsgw_loadenv
+	/usr/local/bin/tlsgw apply
+}
+
+load_rc_config ${name}
+run_rc_command "$1"

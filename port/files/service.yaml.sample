@@ -1,0 +1,5 @@
+# Beispiel-Service (nach services/<name>.yaml kopieren)
+name: example
+host: example.apps.hs.example.com
+upstream: 10.0.0.20:8000
+auth: authelia
